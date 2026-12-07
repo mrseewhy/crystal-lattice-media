@@ -41,6 +41,7 @@ return function (Router $router): void {
     $router->get("/seo/robots", [new SeoController(), "robots"]);
     $router->get("/seo/sitemap", [new SeoController(), "sitemap"]);
     $media = new MediaController();
+    $router->get("/media/file/{filename}", [$media, "file"]);
     $router->get("/media", [$media, "index"]);
     $router->post("/media", [$media, "upload"]);
     $router->post("/media/bulk-delete", fn() => $media->delete());
@@ -93,7 +94,6 @@ return function (Router $router): void {
         }
     });
     $subscribers = new SubscriberController();
-    $router->post("/subscribers", [$subscribers, "create"]);
     $router->get("/subscribers", function () use ($subscribers) {
         if (requireStaff()) {
             $subscribers->index();

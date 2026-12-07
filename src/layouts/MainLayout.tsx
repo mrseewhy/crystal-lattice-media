@@ -1,17 +1,24 @@
-import { Outlet } from "react-router";
-import Footer from "../components/site/Footer";
+import { Outlet, ScrollRestoration } from "react-router";
 import Navbar from "../components/site/Navbar";
-import { Toaster } from "sonner";
-
-const MainLayout = () => {
+import Footer from "../components/site/Footer";
+export default function MainLayout() {
   return (
-    <div className="min-h-screen bg-[#faf9f6] text-[#26392f]">
+    <div className="clm">
       <Navbar />
-      <Outlet />
+      <main id="main">
+        <Outlet />
+      </main>
       <Footer />
-      <Toaster position="top-right" />
+      <a
+        className="whatsapp-float"
+        href="https://wa.me/2348093507355?text=Hello%20Crystal%20Lattice%20Media%2C%20I%20have%20an%20enquiry."
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with Crystal Lattice Media on WhatsApp"
+      >
+        <img src="/brand/whatsapp.svg" width="32" height="32" alt="" />
+      </a>
+      <ScrollRestoration />
     </div>
   );
-};
-
-export default MainLayout;
+}

@@ -31,6 +31,11 @@ try {
         echo "Method not allowed";
         return;
     }
+    if (preg_match('#^/uploads/([a-f0-9]{32}\.(?:jpg|png|gif|webp))$#D', $path, $match)) {
+        require_once __DIR__ . '/../php/controllers/MediaController.php';
+        (new MediaController())->file($match[1]);
+        return;
+    }
     $site = new PageData();
     if ($path === "/robots.txt") {
         header("Content-Type: text/plain; charset=utf-8");
@@ -48,14 +53,6 @@ try {
     }
     if (in_array($path, ["/index.html", "/index.php"], true)) {
         header("Location: /", true, 301);
-        return;
-    }
-    if ($path !== "/" && str_ends_with($path, "/")) {
-        header(
-            "Location: " . rtrim($path, "/") . ($query ? "?" . $query : ""),
-            true,
-            301,
-        );
         return;
     }
     $page = $site->resolve($path, $query);
@@ -94,6 +91,11 @@ try {
         $template,
         1,
     );
+    if (!isset($page['redirect']) && $page['path'] !== '/' && $page['type'] !== 'private') {
+        require_once __DIR__.'/../php/seo/interiors.php';
+        $page['headerHtml'] = interiorPageHeader($page);
+        $page['interiorHtml'] = interiorView($page);
+    }
     $template = str_replace("<!--app-html-->", seoBody($page), $template);
     $bootstrap = json_encode(
         ["success" => true, ...$page],

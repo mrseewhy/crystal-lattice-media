@@ -35,7 +35,7 @@ export default function MediaPicker({
           }}
           className="rounded-lg bg-gray-800 px-4 py-2 text-sm text-white disabled:opacity-40"
         >
-          Use {selected.length || ""} {multiple ? "images" : "image"}
+          Use {selected.length || ""} {multiple && selected.length !== 1 ? "images" : "image"}
         </button>
       </div>
     </AdminModal>

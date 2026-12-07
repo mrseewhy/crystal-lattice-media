@@ -1,152 +1,61 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . "/blocks.php";
+require_once __DIR__ . '/blocks.php';
+function siteMenu(array $entries, string $group): string
+{
+    ob_start();
+    foreach ($entries as $entry):
+        $label = seoEscape($entry['label']);
+        if (isset($entry['children'])):
+            $split = in_array($group, ['desktop', 'mobile'], true) && isset($entry['url']); ?>
+          <?php if ($split): ?><div class="nav-split"><a href="<?=seoEscape($entry['url'])?>"><?=$label?></a><?php endif ?>
+          <details class="nav-group" name="<?=seoEscape($group)?>"><summary<?=$split ? ' aria-label="'.$label.' submenu"' : ''?>><?=$split ? '' : $label?></summary>
+            <div class="nav-panel<?=$entry['label'] === 'Services' ? ' service-menu' : ''?>">
+              <?php if (!$split && isset($entry['url'])): ?><a href="<?=seoEscape($entry['url'])?>"><?=$label?> overview</a><?php endif ?>
+              <?=siteMenu($entry['children'], $group.'-'.$entry['label'])?>
+            </div>
+          </details>
+          <?php if ($split): ?></div><?php endif ?>
+        <?php else: ?><a href="<?=seoEscape($entry['url'])?>"><?=$label?></a><?php endif;
+    endforeach;
+    return (string) ob_get_clean();
+}
+
 function seoBody(array $page): string
 {
-    if ($page["type"] === "private") {
-        return '<main><h1>Site administration</h1><p>Sign in to access your workspace.</p><a href="/site-admin/login">Sign in</a></main>';
-    }
-    $links = ["/" => "Home", "/about" => "About us"];
-    foreach (ContentModules::all() as $module) {
-        if ($module["navigation"]) {
-            $links["/" . $module["path"]] = $module["label"];
-        }
-    }
-    $links["/contact"] = "Contact";
-    $profile = isset($page["kind"])
-        ? ContentModules::get($page["kind"])["profile"]
-        : "content";
-    $html =
-        '<div class="min-h-screen bg-stone-50 text-gray-800"><header class="mx-auto max-w-6xl px-6 py-6"><a href="/" class="text-2xl font-semibold">haven.</a><nav aria-label="Main navigation" class="mt-4 flex flex-wrap gap-5">';
-    foreach ($links as $url => $label) {
-        $html .= '<a href="' . $url . '">' . $label . "</a>";
-    }
-    $html .=
-        '</nav></header><main class="mx-auto max-w-6xl px-6 py-12"><h1 class="text-4xl font-semibold">' .
-        seoEscape($page["heading"]) .
-        "</h1>";
-    if ($page["intro"]) {
-        $html .=
-            '<p class="mt-6 text-lg">' . seoEscape($page["intro"]) . "</p>";
-    }
-    if ($page["type"] === "listing") {
-        $html .= '<div class="mt-8 grid gap-6 md:grid-cols-3">';
-        foreach ($page["items"] as $item) {
-            $html .= '<article><a href="' . seoEscape($item["url"]) . '">';
-            if ($item["image"]) {
-                $html .=
-                    '<img loading="lazy" src="' .
-                    seoEscape($item["image"]["url"]) .
-                    '" alt="' .
-                    seoEscape($item["image"]["alt"]) .
-                    '" width="' .
-                    $item["image"]["width"] .
-                    '" height="' .
-                    $item["image"]["height"] .
-                    '">';
-            }
-            $html .=
-                "<h2>" .
-                seoEscape($item["title"]) .
-                "</h2></a><p>" .
-                seoEscape($item["excerpt"]) .
-                "</p></article>";
-        }
-        $html .= "</div>";
-        if (!$page["items"]) {
-            $html .= '<p class="mt-8">No published items yet.</p>';
-        }
-        $paging = $page["pagination"];
-        $html .= '<nav aria-label="Pagination" class="mt-8 flex gap-6">';
-        if ($paging["page"] > 1) {
-            $html .=
-                '<a href="' .
-                $page["path"] .
-                ($paging["page"] === 2
-                    ? ""
-                    : "?page=" . ($paging["page"] - 1)) .
-                '">Previous</a>';
-        }
-        if ($paging["page"] < $paging["pages"]) {
-            $html .=
-                '<a href="' .
-                $page["path"] .
-                "?page=" .
-                ($paging["page"] + 1) .
-                '">Next</a>';
-        }
-        $html .= "</nav>";
-    }
-    if ($page["type"] === "detail") {
-        if ($page["image"]) {
-            $html .=
-                '<img class="mt-8 w-full rounded-xl" src="' .
-                seoEscape($page["image"]["url"]) .
-                '" alt="' .
-                seoEscape($page["image"]["alt"]) .
-                '" width="' .
-                $page["image"]["width"] .
-                '" height="' .
-                $page["image"]["height"] .
-                '">';
-        }
-        $item = $page["item"];
-        $details = $item["details"];
-        if ($profile === "event") {
-            $html .=
-                '<p class="mt-6">' . seoEscape($details["location"]) . "</p>";
-            if ($details["starts_at"]) {
-                $html .=
-                    '<time datetime="' .
-                    str_replace(" ", "T", $details["starts_at"]) .
-                    'Z">' .
-                    seoEscape($details["starts_at"]) .
-                    " UTC</time>";
-            }
-        }
-        if ($profile === "property") {
-            $html .=
-                '<p class="mt-6">' .
-                seoEscape(
-                    $details["currency"] .
-                        " " .
-                        $details["price"] .
-                        " · For " .
-                        $details["listing_type"] .
-                        " · " .
-                        $details["location"] .
-                        " · " .
-                        $details["bedrooms"] .
-                        " bedrooms · " .
-                        $details["bathrooms"] .
-                        " bathrooms · " .
-                        $details["availability"],
-                ) .
-                "</p>";
-        }
-        $html .=
-            '<article class="site-prose mt-8">' . $page["html"] . "</article>";
-        foreach ($page["gallery"] as $image) {
-            $html .=
-                '<img loading="lazy" src="' .
-                seoEscape($image["url"]) .
-                '" alt="' .
-                seoEscape($image["alt"]) .
-                '">';
-        }
-    }
-    if ($page["path"] === "/about") {
-        $html .=
-            '<section class="mt-8"><h2>A more thoughtful way home.</h2><p>Haven is based in Lagos. We connect people with spaces to buy, rent, and call their own, with straightforward conversations and local understanding.</p></section>';
-    }
-    if ($page["path"] === "/contact") {
-        $html .=
-            '<section class="mt-8"><h2>Your next chapter starts with a hello.</h2><p>Share your preferred location, budget, and timeline. Enable JavaScript to use our contact form.</p></section>';
-    }
-    if ($page["path"] === "/") {
-        $html .=
-            '<section class="mt-8"><h2>Finding a home is personal. We keep it that way.</h2><p>We listen first, share honest advice, and help you make a decision that feels right for you.</p><a href="/properties">Explore properties</a></section>';
-    }
-    return $html .
-        '</main><footer class="mx-auto max-w-6xl px-6 py-8">Haven Real Estate · Lagos, Nigeria</footer></div>';
+    if ($page['type'] === 'private') return '<main><h1>Site administration</h1><a href="/site-admin/login">Sign in</a></main>';
+    $menu = json_decode(file_get_contents(__DIR__.'/../config/site-navigation.json'), true, 512, JSON_THROW_ON_ERROR);
+    ob_start(); ?>
+    <div class="clm"><header class="mast">
+      <a class="skip" href="#main">Skip to content</a>
+      <div class="contact-strip"><address class="frame">
+        <a href="mailto:crystallatticemedia@gmail.com">crystallatticemedia@gmail.com</a>
+        <a href="tel:+2348093507355">+234 809 350 7355</a>
+      </address></div>
+      <div class="frame mast-inner">
+      <a href="/" class="identity"><img class="brand-logo" src="/brand/mark.png" alt=""><span>Crystal Lattice <b>Media</b></span></a>
+      <nav class="wide-navigation" aria-label="Main navigation"><?=siteMenu($menu, 'desktop')?></nav>
+      <a class="stage-action stage-services desktop-courses" href="/courses">Courses</a>
+      <details class="phone-navigation"><summary aria-label="Main menu"><i aria-hidden="true"></i></summary>
+        <nav aria-label="Main navigation"><?=siteMenu($menu, 'mobile')?><a class="stage-action stage-services" href="/courses">Courses</a></nav>
+      </details>
+    </div></header>
+    <main id="main">
+      <?=$page['headerHtml']??''?>
+      <?php if ($page['path']==='/contact-us/'): ?><article class="frame folio contact-grid"><div><?=$page['interiorHtml']??''?></div></article>
+      <?php else: ?><?=$page['interiorHtml']??''?><?php endif ?>
+    </main><footer class="colophon">
+      <p class="frame compact-foot">© <?=date('Y')?> <a href="/" target="_blank" rel="noopener">Crystal Lattice Media</a>. All Rights Reserved! Developed by <a href="https://bigyarddigital.com/" target="_blank" rel="noopener">Bigyard Digital</a></p>
+    </footer>
+    <a
+        class="whatsapp-float"
+        href="https://wa.me/2348093507355?text=Hello%20Crystal%20Lattice%20Media%2C%20I%20have%20an%20enquiry."
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with Crystal Lattice Media on WhatsApp"
+      >
+        <img src="/brand/whatsapp.svg" width="32" height="32" alt="" />
+      </a>
+    </div>
+    <?php return (string)ob_get_clean();
 }

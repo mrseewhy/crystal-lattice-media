@@ -3,13 +3,13 @@ declare(strict_types=1);
 $auth = require __DIR__ . "/auth.config.php";
 $config = [
     "site_url" => rtrim(getenv("SITE_URL") ?: $auth["app_url"], "/"),
-    "name" => "Haven Real Estate",
+    "name" => "Crystal Lattice Media",
     "language" => "en",
     "locale" => "en_NG",
     "description" =>
-        "Find homes for sale and rent in Lagos with Haven Real Estate. Explore properties, local insights, and upcoming events.",
+        "Communication training, media services and reporting from Crystal Lattice Media.",
     "default_image" =>
-        "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&h=630&q=80",
+        rtrim(getenv("SITE_URL") ?: $auth["app_url"], "/") . "/brand/mark.png",
     // Set SEO_INDEXING=0 for staging. Localhost is always noindex.
     "allow_indexing" => getenv("SEO_INDEXING") !== "0",
 ];

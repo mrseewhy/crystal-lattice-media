@@ -33,6 +33,11 @@ final class MediaController
         );
         return false;
     }
+    public function file(string $filename): void
+    {
+        $db = require __DIR__ . "/../db.php";
+        (new Media($db))->serve($filename);
+    }
     public function index(): void
     {
         if (!requireStaff()) {

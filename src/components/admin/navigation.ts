@@ -4,7 +4,6 @@ import {
   Search,
   Activity,
   Mail,
-  Newspaper,
   Users,
   FileText,
   Images,
@@ -32,12 +31,6 @@ export const adminNavigation: {
   adminOnly?: boolean;
 }[] = [
   { to: "/site-admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-  {
-    to: "/site-admin/newsletters",
-    label: "Subscribers",
-    icon: Newspaper,
-    end: false,
-  },
   {
     to: "/site-admin/contacts",
     label: "Contact Inquiries",

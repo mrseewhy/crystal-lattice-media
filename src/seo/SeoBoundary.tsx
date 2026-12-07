@@ -62,12 +62,12 @@ export default function SeoBoundary() {
   useEffect(() => {
     if (/^\/(site-admin|admin|dashboard)(\/|$)/.test(location.pathname)) {
       applySeo({
-        title: "Site administration | Haven Real Estate",
+        title: "Site administration | Crystal Lattice Media",
         description: "Private site administration.",
         canonical: null,
         robots: "noindex, nofollow",
         image: "",
-        siteName: "Haven Real Estate",
+        siteName: "Crystal Lattice Media",
         locale: "en_NG",
         language: "en",
         ogType: "website",
@@ -80,12 +80,12 @@ export default function SeoBoundary() {
 export function SeoError() {
   useEffect(() => {
     applySeo({
-      title: "Temporarily unavailable | Haven Real Estate",
+      title: "Temporarily unavailable | Crystal Lattice Media",
       description: "Please try again shortly.",
       canonical: null,
       robots: "noindex, follow",
       image: "",
-      siteName: "Haven Real Estate",
+      siteName: "Crystal Lattice Media",
       locale: "en_NG",
       language: "en",
       ogType: "website",

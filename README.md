@@ -1,6 +1,6 @@
-# Total: PHP + React
+# Crystal Lattice Media
 
-A modular PHP API and React website designed for shared hosting. React is compiled locally; production runs standard PHP and serves the generated assets.
+Crystal Lattice Media’s programme catalogue, media services and newsroom run on the Total PHP and React framework. See the [project installation and editorial handover](docs/crystal-lattice/operations.md) and [migration inventory](docs/crystal-lattice/source-inventory.json). React is compiled locally; production runs standard PHP and serves the generated assets.
 
 - [Maintenance mode and cleanup](docs/MAINTENANCE.md)
 - [Backup and restore](docs/BACKUP-AND-RESTORE.md)

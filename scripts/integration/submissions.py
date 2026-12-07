@@ -9,7 +9,7 @@ user='submissions@example.com'
 password='submission-fixture-password-123'
 php('require "php/models/User.php";$db=require "php/db.php";(new User($db))->create("Submissions Fixture",$argv[1],$argv[2]);',user,password)
 anon=Client()
-anon.call('/subscribers',{'email':'bad','website':''},'POST',422)
+anon.call('/subscribers',{'email':'bad','website':''},'POST',405)
 anon.call('/contacts',{'website':'bot'},'POST',422)
 php('require "php/models/Contact.php";$db=require "php/db.php";$q=$db->prepare("INSERT INTO subscribers(email,created_at)VALUES(?,?)");for($i=0;$i<41;$i++){$q->execute(["subscriber".$i."@example.com",gmdate("Y-m-d H:i:s")]);(new Contact($db))->create(["name"=>"Inquiry ".$i,"email"=>"contact".$i."@example.com","phone"=>"","interest"=>"General inquiry","message"=>"Disposable inquiry for pagination."]);}')
 a=Client();a.call('/auth/me');a.call('/auth/login',{'email':user,'password':password})
@@ -30,3 +30,18 @@ assert a.call('/contacts/'+str(inquiry['id'])+'/read',{'is_read':True},'PATCH')[
 assert a.call('/dashboard')['counts']['unread']==40
 assert a.call('/contacts/'+str(inquiry['id'])+'/read',{'is_read':False},'PATCH')['data']['is_read'] is False
 print('PASS: protected real-data pagination/CSV, field validation, honeypot, initial unread status and read/unread dashboard updates.')
+
+# The validation and submission budgets are independent and survive separate requests.
+payload = {'name':'Rate limit check','email':'rate@example.test','interest':'Course','message':'Please send me course information.'}
+for _ in range(19):
+    anon.call('/contacts', payload, 'POST', 422)
+accepted = {**payload, 'interest':'Programme enquiry', 'subject':'Diction workshop'}
+anon.call('/contacts', accepted, 'POST', 429)
+assert a.call('/contacts')['pagination']['total'] == 41
+php('$db=require "php/db.php";$q=$db->prepare("UPDATE rate_limits SET window_start=? WHERE identifier=?");$q->execute([time()-601,hash("sha256","contact-attempt:127.0.0.1")]);')
+for _ in range(3):
+    anon.call('/contacts', accepted, 'POST', 201)
+anon.call('/contacts', accepted, 'POST', 429)
+stored = a.call('/contacts')
+assert stored['pagination']['total'] == 44 and stored['data'][0]['message'].startswith('Diction workshop\n\n')
+print('PASS: attempt limit, expiry, valid submission budget and course subject persistence.')

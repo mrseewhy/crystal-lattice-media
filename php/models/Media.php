@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . "/../database/crud.php";
+require_once __DIR__ . "/PhotoSanitizer.php";
+require_once __DIR__ . "/../config/ContentModules.php";
 final class Media
 {
     public function __construct(private PDO $db) {}
@@ -84,10 +86,9 @@ final class Media
     public function upload(array $file, array $info, int $actor): array
     {
         $filename = bin2hex(random_bytes(16)) . "." . $info["extension"];
-        $path = self::directory() . "/" . $filename;
-        if (!move_uploaded_file($file["tmp_name"], $path)) {
-            throw new RuntimeException("Upload directory is not writable.");
-        }
+        $bytes = PhotoSanitizer::clean($file["tmp_name"], $info);
+        [$width, $height] = getimagesizefromstring($bytes);
+        $this->db->beginTransaction();
         try {
             $name = substr(
                 basename(str_replace("\\", "/", $file["name"])),
@@ -101,9 +102,9 @@ final class Media
                 "filename" => $filename,
                 "original_name" => $name,
                 "mime_type" => $info["mime"],
-                "size_bytes" => filesize($path),
-                "width" => $info["width"],
-                "height" => $info["height"],
+                "size_bytes" => strlen($bytes),
+                "width" => $width,
+                "height" => $height,
                 "title" =>
                     substr(
                         preg_replace(
@@ -122,12 +123,58 @@ final class Media
             ]);
             $stmt = $this->db->prepare("SELECT id FROM media WHERE filename=?");
             $stmt->execute([$filename]);
-            return $this->find((int) $stmt->fetchColumn());
+            $id = (int) $stmt->fetchColumn();
+            $insert = $this->db->prepare('INSERT INTO media_chunks(media_id,part,data) VALUES (?,?,?)');
+            foreach (str_split($bytes, 32768) as $part => $chunk) {
+                $insert->execute([$id, $part, base64_encode($chunk)]);
+            }
+            $item = $this->find($id);
+            $this->db->commit();
+            return $item;
         } catch (Throwable $e) {
-            @unlink($path);
+            $this->db->rollBack();
             throw $e;
         }
     }
+    public function isPublished(int $id): bool
+    {
+        $parts = [];
+        $params = [];
+        foreach (array_keys(ContentModules::all()) as $kind) {
+            $table = crudIdentifier($this->db, $kind);
+            $parts[] = "SELECT 1 FROM content_media m JOIN $table c ON c.id=m.content_id
+                WHERE m.media_id=? AND m.content_kind=? AND c.status IN ('published','scheduled') AND c.publish_at<=?";
+            array_push($params, $id, $kind, gmdate('Y-m-d H:i:s'));
+        }
+        $stmt = $this->db->prepare(implode(' UNION ALL ', $parts) . ' LIMIT 1');
+        $stmt->execute($params);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    public function serve(string $filename): void
+    {
+        header('Cache-Control: private, no-store');
+        header('Vary: Cookie');
+        header('X-Content-Type-Options: nosniff');
+        if (!preg_match('#^[a-f0-9]{32}\.(jpg|png|gif|webp)$#D', $filename)) {
+            http_response_code(404);
+            return;
+        }
+        $stmt = $this->db->prepare('SELECT m.id,m.mime_type FROM media m JOIN media_chunks b ON b.media_id=m.id AND b.part=0 WHERE m.filename=?');
+        $stmt->execute([$filename]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row || (!$this->isPublished((int) $row['id']) &&
+            !in_array(currentUser()['role'] ?? null, ['Admin','Manager'], true))) {
+            http_response_code(404);
+            return;
+        }
+        header('Content-Type: ' . $row['mime_type']);
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') return;
+        $chunks = $this->db->prepare('SELECT data FROM media_chunks WHERE media_id=? ORDER BY part');
+        $chunks->execute([$row['id']]);
+        while (($chunk = $chunks->fetchColumn()) !== false) echo base64_decode($chunk, true);
+    }
+
     public function update(int $id, array $data): ?array
     {
         if (!$this->find($id)) {
@@ -165,6 +212,7 @@ final class Media
                     }
                     $moved[] = [$path, $trash];
                 }
+                deleteRecords($this->db, "media_chunks", ["media_id" => $id]);
                 deleteRecords($this->db, "media", ["id" => $id]);
             }
             $this->db->commit();

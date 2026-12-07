@@ -1,71 +1,65 @@
-import Logo from "../Logo";
-import { contentModules } from "../../content/modules";
-import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import Logo from "../Logo";
+import menu from "../../../php/config/site-navigation.json";
 
-const Navbar = () => {
-  const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+type Entry = { label: string; url?: string; children?: Entry[] };
+
+function MenuItems({ entries, group }: { entries: Entry[]; group: string }) {
+  return entries.map(({ label, url, children }) => {
+    if (!children) return <NavLink key={label} to={url!} end>{label}</NavLink>;
+
+    const split = (group === "desktop" || group === "mobile") && !!url;
+    const dropdown = (
+      <details key={label} className="nav-group" name={group}>
+        <summary aria-label={split ? `${label} submenu` : undefined}>{split ? null : label}</summary>
+        <div className={label === "Services" ? "nav-panel service-menu" : "nav-panel"}>
+          {url && !split && <NavLink to={url} end>{label} overview</NavLink>}
+          <MenuItems entries={children} group={group + "-" + label} />
+        </div>
+      </details>
+    );
+    return split ? (
+      <div className="nav-split" key={label}>
+        <NavLink to={url} end>{label}</NavLink>
+        {dropdown}
+      </div>
+    ) : dropdown;
+  });
+}
+
+export default function Navbar() {
+  const location = useLocation();
   return (
-    <header className="border-b border-stone-200 bg-[#faf9f6]">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 lg:px-10">
-        <Link
-          to="/"
-          className="flex items-center gap-2 text-2xl font-semibold tracking-tight"
-        >
+    <header className="mast">
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+      <div className="contact-strip">
+        <address className="frame">
+          <a href="mailto:crystallatticemedia@gmail.com">crystallatticemedia@gmail.com</a>
+          <a href="tel:+2348093507355">+234 809 350 7355</a>
+        </address>
+      </div>
+      <div className="frame mast-inner">
+        <Link to="/" className="identity">
           <Logo />
+          <span>
+            Crystal Lattice <b>Media</b>
+          </span>
         </Link>
-        <button
-          aria-label="Toggle navigation"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="rounded border border-stone-300 px-3 py-2 text-sm lg:hidden"
-        >
-          {open ? "Close" : "Menu"}
-        </button>
-        <nav
-          aria-label="Main navigation"
-          className={`${open ? "flex" : "hidden"} w-full flex-col gap-6 text-sm lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-4`}
-        >
-          {[
-            { to: "/", label: "Home" },
-            { to: "/about", label: "About us" },
-            ...contentModules
-              .filter((module) => module.navigation)
-              .map((module) => ({
-                to: `/${module.path}`,
-                label: module.label,
-              })),
-            { to: "/contact", label: "Contact" },
-          ].map((item) => (
-            <NavLink
-              end
-              key={item.to}
-              to={item.to}
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                isActive
-                  ? "font-semibold text-[#294e3e] underline decoration-[#9b8768] underline-offset-8"
-                  : "text-stone-500 hover:text-[#294e3e]"
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-          <Link
-            onClick={() => setOpen(false)}
-            to="/contact"
-            className="rounded-lg bg-[#294e3e] px-5 py-3 text-center text-xs font-medium text-white"
-          >
-            Let's find your home ↗
-          </Link>
-        </nav>
+        <nav key={location.key} className="wide-navigation" aria-label="Main navigation"><MenuItems entries={menu} group="desktop" /></nav>
+        <Link className="stage-action stage-services desktop-courses" to="/courses">Courses</Link>
+        <details className="phone-navigation" key={"phone-" + location.key}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }
+          }}>
+          <summary aria-label="Main menu"><i aria-hidden="true" /></summary>
+          <nav aria-label="Main navigation"><MenuItems entries={menu} group="mobile" /><Link className="stage-action stage-services" to="/courses">Courses</Link></nav>
+        </details>
       </div>
     </header>
   );
-};
-
-export default Navbar;
+}

@@ -43,6 +43,10 @@ function sitemapResponse(string $path): void
     } else {
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         if ($path === "/sitemap-pages.xml") {
+            $archives = $db->prepare("SELECT DISTINCT a.path FROM article_archives a JOIN posts p ON p.id=a.article_id WHERE p.status IN ('published','scheduled') AND p.publish_at<=? AND p.seo_noindex=0");
+            $archives->execute([$now]);
+            foreach ($archives->fetchAll(PDO::FETCH_COLUMN) as $archive)
+                $xml .= "<url><loc>" . seoEscape($site->url($archive)) . "</loc></url>";
             foreach (array_keys(SeoMetadata::pages()) as $url) {
                 $page = $site->resolve($url);
                 if (str_starts_with($page["seo"]["robots"], "noindex")) {
@@ -98,7 +102,7 @@ function sitemapResponse(string $path): void
             $offset = ($page - 1) * 5000;
             $quoted = crudIdentifier($db, $table);
             $stmt = $db->prepare(
-                "SELECT slug,updated_at,publish_at FROM {$quoted} WHERE {$visible} ORDER BY id ASC LIMIT 5000 OFFSET {$offset}",
+                "SELECT id,slug,updated_at,publish_at,(SELECT path FROM original_paths WHERE kind='{$table}' AND content_id={$quoted}.id) AS original_path FROM {$quoted} WHERE {$visible} ORDER BY id ASC LIMIT 5000 OFFSET {$offset}",
             );
             $stmt->execute([$now]);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -106,11 +110,12 @@ function sitemapResponse(string $path): void
                 http_response_code(404);
             }
             foreach ($rows as $row) {
+                if ($row["original_path"] === "/") continue;
                 $last = max($row["updated_at"], $row["publish_at"]);
                 $xml .=
                     "<url><loc>" .
                     seoEscape(
-                        $site->url("/" . $kinds[$table] . "/" . $row["slug"]),
+                        $site->url($row["original_path"] ?? "/" . $kinds[$table] . "/" . $row["slug"]),
                     ) .
                     "</loc><lastmod>" .
                     str_replace(" ", "T", $last) .

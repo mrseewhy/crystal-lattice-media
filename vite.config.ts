@@ -1,4 +1,5 @@
 import { publicPagesPlugin } from "./scripts/public-pages.ts";
+import { existsSync } from "node:fs";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { defineConfig, loadEnv } from "vite";
@@ -23,6 +24,15 @@ export default defineConfig(({ mode }) => {
         "X-Frame-Options": "DENY",
       },
       proxy: {
+        "^/uploads/[a-f0-9]{32}\\.(jpg|png|gif|webp)(\\?|$)": {
+          target: env.PHP_API_URL,
+          changeOrigin: true,
+          bypass: (req) => {
+            const path = req.url!.split("?")[0];
+            return existsSync("public" + path) ? req.url : undefined;
+          },
+          rewrite: (path) => path.replace("/uploads/", "/api/media/file/"),
+        },
         "/robots.txt": {
           target: env.PHP_API_URL,
           changeOrigin: true,

@@ -71,7 +71,8 @@ class ContentController
         if (!$actor || !verifyCsrf()) {
             return;
         }
-        $data = ContentValidation::validate(jsonRequest(), $this->kind);
+        $request = jsonRequest();
+        $data = ContentValidation::validate($request, $this->kind);
         $db = require __DIR__ . "/../db.php";
         if (
             !checkRateLimit(
@@ -97,6 +98,7 @@ class ContentController
                 $data,
                 (int) $actor["id"],
                 $id ? $this->number($id) : null,
+                is_string($request["edit_token"] ?? null) ? $request["edit_token"] : null,
             );
             $module = $this->kind;
             recordActivity(
@@ -120,6 +122,8 @@ class ContentController
                 ],
                 $id ? 200 : 201,
             );
+        } catch (ContentConflict $e) {
+            jsonResponse(["success" => false, "message" => $e->getMessage()], 409);
         } catch (OutOfBoundsException $e) {
             jsonResponse(
                 ["success" => false, "message" => $e->getMessage()],

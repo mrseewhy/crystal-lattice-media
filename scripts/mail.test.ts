@@ -73,7 +73,7 @@ test("mail defaults are disabled and preserve the legacy sender fallback", () =>
     const c = JSON.parse(r.stdout);
     assert.equal(c.enabled, false);
     assert.equal(c.from_address, "legacy@example.com");
-    assert.equal(c.from_name, "Haven");
+    assert.equal(c.from_name, "Crystal Lattice Media");
   } finally {
     f.close();
   }

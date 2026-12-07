@@ -36,10 +36,7 @@ final class ContactValidation
                     !in_array(
                         $value,
                         [
-                            "Buying a home",
-                            "Renting a home",
-                            "Selling a property",
-                            "General inquiry",
+                            "Programme enquiry", "Service enquiry", "General enquiry",
                         ],
                         true,
                     )
@@ -58,6 +55,11 @@ final class ContactValidation
             return $phone;
         };
         $result = Validator::fields($validators);
+        $subject = $data['subject'] ?? '';
+        if (!is_string($subject) || strlen($subject) > 200 || preg_match('/[[:cntrl:]]/', $subject)) {
+            throw new ValidationException(['subject' => 'Invalid enquiry subject.']);
+        }
+        if ($subject !== '') $result['message'] = $subject . "\n\n" . $result['message'];
         return $result;
     }
     public static function readStatus(array $data): bool

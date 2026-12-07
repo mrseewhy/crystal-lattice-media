@@ -12,7 +12,7 @@ import time
 import urllib.request
 import uuid
 
-CASES=['auth','users','content','services','metadata_activity','dashboard','submissions','two_factor','security']
+CASES=['gallery','auth','users','content','services','metadata_activity','dashboard','submissions','two_factor','security']
 
 
 def main():
@@ -54,6 +54,7 @@ def main():
                 migrate=subprocess.run(['php',str(fixture/'php/migrate.php'),'migrate'],cwd=fixture,env=environment,capture_output=True,text=True)
                 assert migrate.returncode==0,migrate.stdout+migrate.stderr
                 php('require "php/models/User.php";$db=require "php/db.php";(new User($db))->create("Fixture Owner","fixture-owner@example.com","fixture-owner-password-123");',cwd=fixture)
+                shutil.copyfile(root/'scripts/integration/fixtures/seed-services.php',fixture/'php/commands/seed-services.php')
                 seed=subprocess.run(['php',str(fixture/'php/commands/seed-services.php')],cwd=fixture,env=environment,capture_output=True,text=True)
                 assert seed.returncode==0,seed.stdout+seed.stderr
                 with socket.socket() as sock:

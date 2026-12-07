@@ -69,7 +69,7 @@ export default function AdminSeo() {
               />
             )}
             <p className="text-xs leading-5 text-gray-500">
-              Edit individual blog, event, and property metadata in their
+              Edit individual article, programme, and service metadata in their
               content editors. Production domain and credentials remain in
               private server configuration.
             </p>

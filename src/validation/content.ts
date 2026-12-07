@@ -30,8 +30,8 @@ export function contentErrors(
   if (!parsed.success)
     for (const issue of parsed.error.issues)
       errors[issue.path.join(".")] ??= issue.message;
-  if (bytes(data.seo_title) > 70) errors.seo_title = "SEO title is too long.";
-  if (bytes(data.seo_description) > 170)
+  if (bytes(data.seo_title) > 200) errors.seo_title = "SEO title is too long.";
+  if (bytes(data.seo_description) > 1000)
     errors.seo_description = "Meta description is too long.";
   if (bytes(data.title) > 200) errors.title = "Title is too long.";
   if (bytes(data.excerpt) > 1000) errors.excerpt = "Excerpt is too long.";

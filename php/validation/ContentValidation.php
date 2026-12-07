@@ -226,6 +226,18 @@ final class ContentValidation
             throw new InvalidArgumentException("Invalid details.");
         }
         $clean = [];
+        if ($kind === 'programmes') {
+            foreach (['audience','format','availability_note'] as $field)
+                $clean[$field] = self::text($details, $field, 200);
+        }
+        if ($module["profile"] === "article") {
+            $clean["byline"] = self::text($details, "byline", 200);
+            $clean["section"] = self::text($details, "section", 160);
+            $sections = array_filter(array_map('trim', explode(',', $clean['section'])));
+            if (array_diff($sections, ['Education','Health','Sports','Others','Security'])) {
+                throw new ValidationException(['details.section'=>'Choose Education, Health, Sports, Others or Security.']);
+            }
+        }
         if ($module["profile"] === "event") {
             $clean["location"] = Validator::field(
                 "details.location",
@@ -327,8 +339,8 @@ final class ContentValidation
             ]);
         }
         return [
-            "seo_title" => self::text($data, "seo_title", 70),
-            "seo_description" => self::text($data, "seo_description", 170),
+            "seo_title" => self::text($data, "seo_title", 200),
+            "seo_description" => self::text($data, "seo_description", 1000),
             "seo_noindex" => (int) $noindex,
             "title" => $title,
             "slug" => $slug,

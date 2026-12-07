@@ -10,23 +10,16 @@ final class ContactController
     public function create(): void
     {
         try {
-            $data = ContactValidation::create(jsonRequest());
-        } catch (InvalidArgumentException $e) {
-            validationResponse($e);
-            return;
-        }
-        try {
             $db = require __DIR__ . "/../db.php";
-            if (!checkRateLimit($db, rateLimitClientIp(), "contact", 3, 600)) {
-                header("Retry-After: 600");
-                jsonResponse(
-                    [
-                        "success" => false,
-                        "message" =>
-                            "Too many inquiries. Please try again later.",
-                    ],
-                    429,
-                );
+            $ip = rateLimitClientIp();
+            // Bound all attempts, including invalid fields and honeypot submissions.
+            if (!checkRateLimit($db, $ip, "contact-attempt", 20, 600)) {
+                $this->tooMany();
+                return;
+            }
+            $data = ContactValidation::create(jsonRequest());
+            if (!checkRateLimit($db, $ip, "contact", 3, 600)) {
+                $this->tooMany();
                 return;
             }
             (new Contact($db))->create($data);
@@ -37,9 +30,18 @@ final class ContactController
                 ],
                 201,
             );
+        } catch (InvalidArgumentException $e) {
+            validationResponse($e);
+        } catch (HttpRequestException $e) {
+            throw $e;
         } catch (Throwable $e) {
             $this->failure($e);
         }
+    }
+    private function tooMany(): void
+    {
+        header("Retry-After: 600");
+        jsonResponse(["success" => false, "message" => "Too many enquiries. Please try again later."], 429);
     }
     public function index(): void
     {

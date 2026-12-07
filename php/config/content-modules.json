@@ -1,35 +1,52 @@
 {
-  "posts": {
-    "label": "Blog",
-    "singular": "post",
-    "path": "blog",
+  "programmes": {
+    "label": "Courses",
+    "singular": "course",
+    "path": "courses",
+    "profile": "content",
     "icon": "FileText",
-    "profile": "article",
-    "scheduling": true,
-    "description": "News, local insights, and ideas for your next home from Haven Real Estate."
+    "description": "Explore diction, public speaking and broadcast training.",
+    "navigation": true,
+    "scheduling": false
   },
   "services": {
     "label": "Services",
     "singular": "service",
     "path": "services",
-    "icon": "BriefcaseBusiness",
     "profile": "service",
-    "description": "From your first property search to managing a home, explore the practical support available from Haven Real Estate."
+    "icon": "FileText",
+    "description": "Communication training, production and media services.",
+    "navigation": true,
+    "scheduling": false
   },
-  "events": {
-    "label": "Events",
-    "singular": "event",
-    "path": "events",
-    "icon": "CalendarDays",
-    "profile": "event",
-    "description": "Discover upcoming property events and opportunities to meet the Haven Real Estate team."
+  "posts": {
+    "label": "News",
+    "singular": "article",
+    "path": "news",
+    "profile": "article",
+    "icon": "FileText",
+    "description": "Reporting on education, health, sport and public life.",
+    "navigation": true,
+    "scheduling": true
   },
-  "properties": {
-    "label": "Properties",
-    "singular": "property",
-    "path": "properties",
-    "icon": "House",
-    "profile": "property",
-    "description": "Explore published homes for sale and rent with Haven Real Estate. Find your next place in Lagos."
+  "profiles": {
+    "label": "Site content",
+    "singular": "page",
+    "path": "information",
+    "profile": "content",
+    "icon": "FileText",
+    "description": "Company information and contact details.",
+    "navigation": false,
+    "scheduling": false
+  },
+  "testimonials": {
+    "label": "Testimonials",
+    "singular": "testimonial",
+    "path": "testimonials",
+    "profile": "content",
+    "icon": "FileText",
+    "description": "Feedback shared with permission.",
+    "navigation": false,
+    "scheduling": false
   }
 }

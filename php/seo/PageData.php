@@ -9,11 +9,13 @@ final class PageData
     public array $config;
     private SeoMetadata $metadata;
     private array $routes;
+    private PDO $db;
     private array $imageCache = [];
     public function __construct()
     {
         $this->config = require __DIR__ . "/../seo.config.php";
         $db = require __DIR__ . "/../db.php";
+        $this->db = $db;
         $this->metadata = new SeoMetadata($db);
         $this->routes = SeoMetadata::routes();
         $settings = $this->metadata->settings();
@@ -117,11 +119,10 @@ final class PageData
     private function organization(): array
     {
         return [
-            "@type" => "RealEstateAgent",
+            "@type" => "Organization",
             "@id" => $this->url("/#organization"),
             "name" => $this->config["name"],
             "url" => $this->url("/"),
-            "areaServed" => ["@type" => "City", "name" => "Lagos"],
         ];
     }
     private function schema(
@@ -236,12 +237,42 @@ final class PageData
         foreach ($query->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $this->imageCache[(int) $row["id"]] = [
                 "url" => "/uploads/" . $row["filename"],
-                "alt" => $row["alt_text"] ?: $row["title"],
+                "alt" => $row["alt_text"],
                 "width" => (int) $row["width"],
                 "height" => (int) $row["height"],
             ];
         }
     }
+    private function profileCover(string $path, ?int $mediaId): ?array
+    {
+        $image = $this->image($this->db, $mediaId);
+        $filename = basename($image['url'] ?? '');
+        if ($path === '/' && (!$image || $filename === '72bc20fa8cb7658796e87035a039afbb.webp')) {
+            return [
+                'url'=>'/brand/speaker.webp', 'width'=>1536, 'height'=>1024,
+                'alt'=>'A speaker in an ivory blazer gestures while holding a microphone on a purple-lit stage',
+            ];
+        }
+        if ($path !== '/about-lead-trainer/' || $filename !== '245324f2a4e2beb9994cf13df1ea9b47.webp') return $image;
+        $alt = 'Oludolapo Adewale, lead trainer';
+        $query = $this->db->prepare('SELECT id FROM media WHERE filename=?');
+        $query->execute(['72bc20fa8cb7658796e87035a039afbb.webp']);
+        $cover = $this->image($this->db, (int)$query->fetchColumn());
+        return $cover ? [...$cover, 'alt'=>$cover['alt'] ?: $alt] : $image;
+    }
+
+    private function publishedSummary(string $path, bool $includeBlocks = false): ?array
+    {
+        $stmt = $this->db->prepare("SELECT kind,content_id FROM original_paths WHERE path=?");
+        $stmt->execute([$path]);
+        $ref = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$ref) return null;
+        $record = (new Content($this->db,$ref['kind']))->find((int)$ref['content_id']);
+        if (!$record || $record['effective_status'] !== 'published') return null;
+        return [...($includeBlocks ? ['blocks'=>$record['content']] : []), 'url'=>$path, 'title'=>$record['title'], 'excerpt'=>$record['excerpt'],
+            'image'=>$this->profileCover($path,$record['featured_media_id']), 'html'=>seoBlocks($record['content'])];
+    }
+
     private function image(PDO $db, ?int $id): ?array
     {
         if (!$id) {
@@ -272,8 +303,48 @@ final class PageData
                 "Private site administration.",
             );
         }
+        if ($path === '/') {
+            parse_str($query, $params);
+            $id = filter_var($params['p'] ?? $params['page_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($id) {
+                $statement = $this->db->prepare("SELECT path FROM imported_sources WHERE source_id=?");
+                $statement->execute([$id]);
+                if ($target = $statement->fetchColumn()) return [...$this->base($path,'Redirect','',301),'redirect'=>$target];
+            }
+        }
+        if (str_starts_with($path,'/wp-content/uploads/')) {
+            $statement = $this->db->prepare("SELECT filename FROM media_permalinks JOIN media ON media.id=media_id WHERE source_path IN (?,?) ORDER BY CASE WHEN source_path=? THEN 0 ELSE 1 END LIMIT 1");
+            $statement->execute([$path,preg_replace('/-\d+x\d+(?=\.[a-z]+$)/i','',$path),$path]);
+            if ($file = $statement->fetchColumn()) return [...$this->base($path,'Redirect','',301),'redirect'=>'/uploads/'.$file];
+        }
+        $aliases = ['/blog'=>'/news', '/contact'=>'/contact-us/', '/about'=>'/about-us/', '/home-page'=>'/', '/sitemap_index.xml'=>'/sitemap.xml', '/wp-sitemap.xml'=>'/sitemap.xml'];
+        if (isset($aliases[$path])) {
+            return [...$this->base($path, 'Redirect', '', 301), 'redirect' => $aliases[$path] . ($query ? '?' . $query : '')];
+        }
+        if (preg_match('#^(.+)/page/([1-9][0-9]*)$#D', $path, $paging)) {
+            $target = $this->resolve($paging[1], 'page=' . $paging[2]);
+            if ($target['status'] === 200 && $target['type'] === 'listing')
+                return [...$this->base($path, 'Redirect', '', 301), 'redirect'=>$paging[1].'?page='.$paging[2]];
+        }
+        $statement = $this->db->prepare("SELECT kind,content_id,path FROM original_paths WHERE path=?");
+        $statement->execute([$path === '/' ? '/' : $path . '/']);
+        $legacy = $statement->fetch(PDO::FETCH_ASSOC);
+        $archive = null;
+        $routePath = $path;
+        if ($legacy) {
+            $kind = $legacy['kind'];
+            $item = (new Content($this->db, $kind))->find((int)$legacy['content_id']);
+            if (!$item) return $this->base($path, 'Page not found', '', 404);
+            $routePath = '/' . ContentModules::get($kind)['path'] . '/' . $item['slug'];
+            $path = $legacy['path'];
+        } else {
+            $statement = $this->db->prepare("SELECT label FROM article_archives WHERE path=? LIMIT 1");
+            $statement->execute([$path]);
+            $archive = $statement->fetchColumn() ?: null;
+            if ($archive) $routePath = '/news';
+        }
         if (
-            isset($this->routes[$path]) &&
+            !$legacy && !$archive && isset($this->routes[$path]) &&
             !in_array(ltrim($path, "/"), ContentModules::paths(), true)
         ) {
             $route = $this->routes[$path];
@@ -293,7 +364,7 @@ final class PageData
         if (
             preg_match(
                 '#^/([a-z][a-z0-9-]*)(?:/([a-z0-9]+(?:-[a-z0-9]+)*))?$#D',
-                $path,
+                $routePath,
                 $match,
             ) &&
             isset($kinds[$match[1]])
@@ -302,10 +373,10 @@ final class PageData
             $definition = ContentModules::get($kind);
             $label = $definition["label"];
             $profile = $definition["profile"];
-            $db = require __DIR__ . "/../db.php";
+            $db = $this->db;
             $table = crudIdentifier($db, $kind);
             if (!isset($match[2])) {
-                if (!isset($this->routes[$path])) {
+                if (!$archive && !isset($this->routes[$path])) {
                     return $this->base(
                         $path,
                         "Page not found | " . $brand,
@@ -326,12 +397,19 @@ final class PageData
                 $visible =
                     "status IN ('published','scheduled') AND publish_at<=?";
                 $now = gmdate("Y-m-d H:i:s");
+                $arguments = [$now];
+                if ($archive) {
+                    $visible .= " AND id IN (SELECT article_id FROM article_archives WHERE path=?)";
+                    $arguments[] = $path;
+                    $label = $archive;
+                }
                 $stmt = $db->prepare(
                     "SELECT COUNT(*) FROM {$table} WHERE {$visible}",
                 );
-                $stmt->execute([$now]);
+                $stmt->execute($arguments);
                 $total = (int) $stmt->fetchColumn();
-                $pages = max(1, (int) ceil($total / 12));
+                $perPage = in_array($path, ['/education','/health','/sports','/others'], true) ? 10 : 12;
+                $pages = max(1, (int) ceil($total / $perPage));
                 if ($number > $pages) {
                     return $this->base(
                         $path,
@@ -340,11 +418,11 @@ final class PageData
                         404,
                     );
                 }
-                $offset = ($number - 1) * 12;
+                $offset = ($number - 1) * $perPage;
                 $stmt = $db->prepare(
-                    "SELECT * FROM {$table} WHERE {$visible} ORDER BY publish_at DESC,id DESC LIMIT 12 OFFSET {$offset}",
+                    "SELECT *, (SELECT path FROM original_paths WHERE kind=? AND content_id={$table}.id) AS original_path FROM {$table} WHERE {$visible} ORDER BY publish_at DESC,id DESC LIMIT {$perPage} OFFSET {$offset}",
                 );
-                $stmt->execute([$now]);
+                $stmt->execute([$kind, ...$arguments]);
                 $rows = [];
                 $model = new Content($db, $kind);
                 $entries = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -358,7 +436,7 @@ final class PageData
                         $db,
                         $item["featured_media_id"],
                     );
-                    $item["url"] = "/" . $match[1] . "/" . $item["slug"];
+                    $item["url"] = $item["original_path"] ?? "/" . $match[1] . "/" . $item["slug"];
                     unset($item["content"]);
                     $rows[] = $item;
                 }
@@ -380,7 +458,7 @@ final class PageData
                     "page" => $number,
                     "pages" => $pages,
                     "total" => $total,
-                    "perPage" => 12,
+                    "perPage" => $perPage,
                 ];
                 $this->schema($page, "CollectionPage", [
                     "mainEntity" => [
@@ -419,6 +497,11 @@ final class PageData
                     404,
                 );
             }
+            if (!$legacy) {
+                $statement = $db->prepare('SELECT path FROM original_paths WHERE kind=? AND content_id=?');
+                $statement->execute([$kind,$item['id']]);
+                if ($canonical = $statement->fetchColumn()) return [...$this->base($path,'Redirect','',301),'redirect'=>$canonical];
+            }
             $html = seoBlocks($item["content"]);
             $description =
                 $item["seo_description"] ?:
@@ -445,7 +528,7 @@ final class PageData
                 $item["featured_media_id"],
                 ...$item["details"]["gallery_ids"] ?? [],
             ]);
-            $page["image"] = $this->image($db, $item["featured_media_id"]);
+            $page["image"] = $this->profileCover($path, $item["featured_media_id"]);
             $page["gallery"] = [];
             foreach ($item["details"]["gallery_ids"] ?? [] as $id) {
                 $image = $this->image($db, $id);
@@ -461,7 +544,7 @@ final class PageData
             }
             $date = fn($value) => str_replace(" ", "T", $value) . "Z";
             $extra = [];
-            $type = "WebPage";
+            $type = match ($path) { "/about-us/" => "AboutPage", "/contact-us/" => "ContactPage", default => "WebPage" };
             if ($profile === "service") {
                 $extra = [
                     "mainEntity" => [
@@ -484,7 +567,7 @@ final class PageData
                     "dateModified" => $date(
                         max($item["updated_at"], $item["publish_at"]),
                     ),
-                    "author" => ["@type" => "Organization", "name" => $brand],
+                    "author" => ["@type" => "Person", "name" => $item["details"]["byline"] ?? $brand],
                     "publisher" => ["@id" => $this->url("/#organization")],
                 ];
             }
@@ -541,6 +624,39 @@ final class PageData
                                 : "http://purl.org/goodrelations/v1#Sell",
                     ],
                 ];
+            }
+            if ($kind === 'posts') {
+                $related = $db->prepare("SELECT p.title, p.slug, p.publish_at, p.featured_media_id, op.path FROM posts p
+                    LEFT JOIN original_paths op ON op.kind='posts' AND op.content_id=p.id
+                    WHERE p.id<>? AND p.status IN ('published','scheduled') AND p.publish_at<=?
+                    AND EXISTS (SELECT 1 FROM article_archives a JOIN article_archives b ON b.path=a.path
+                        WHERE a.article_id=? AND b.article_id=p.id AND a.path LIKE '/category/%')
+                    ORDER BY p.publish_at DESC,p.id DESC LIMIT 3");
+                $related->execute([$item['id'],gmdate('Y-m-d H:i:s'),$item['id']]);
+                $page['relatedArticles'] = [];
+                $stories = $related->fetchAll(PDO::FETCH_ASSOC);
+                $this->loadImages($db, array_column($stories, 'featured_media_id'));
+                foreach ($stories as $story) {
+                    $page['relatedArticles'][] = [
+                        'title' => $story['title'],
+                        'url' => $story['path'] ?? '/news/'.$story['slug'],
+                        'date' => $story['publish_at'],
+                        'image' => $this->image($db, (int)$story['featured_media_id']),
+                    ];
+                }
+            }
+            if ($path === '/about-us/' || $path === '/about-lead-trainer/') {
+                $page['companion'] = $this->publishedSummary($path === '/about-us/' ? '/about-lead-trainer/' : '/about-us/');
+            }
+            if ($path === '/') {
+                $page['company'] = $this->publishedSummary('/about-us/');
+                $page['ownerPortrait'] = $this->publishedSummary('/about-lead-trainer/')['image'] ?? null;
+                $page['galleryPreview'] = $this->publishedSummary('/gallery/', true);
+                foreach (['programmes'=>'/courses','services'=>'/services'] as $key=>$listPath) {
+                    $page[$key] = $this->resolve($listPath)['items'] ?? [];
+                }
+                require_once __DIR__.'/home.php';
+                $page['interiorHtml'] = homeView($page);
             }
             $this->schema($page, $type, $extra);
             return $page;

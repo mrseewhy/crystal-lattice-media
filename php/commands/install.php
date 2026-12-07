@@ -14,7 +14,7 @@ try {
     if (PHP_VERSION_ID < 80300) {
         throw new RuntimeException("PHP 8.3 or newer is required.");
     }
-    foreach (["pdo_mysql", "mbstring", "fileinfo", "session"] as $extension) {
+    foreach (["pdo_mysql", "mbstring", "fileinfo", "imagick", "session"] as $extension) {
         if (!extension_loaded($extension)) {
             throw new RuntimeException(
                 "Enable PHP extension {$extension} first.",
@@ -26,7 +26,7 @@ try {
             "CLI passthru is required to run migrations. Use the manual installation guide instead.",
         );
     }
-    echo "Install Haven CMS. Use an empty database for a new project. Existing records are preserved.\n";
+    echo "Install Crystal Lattice Media CMS. Use an empty database for a new project. Existing records are preserved.\n";
     $root = dirname(__DIR__);
     if (!is_file($root . "/config.php")) {
         $config = [

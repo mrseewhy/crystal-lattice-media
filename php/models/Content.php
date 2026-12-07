@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require_once __DIR__ . "/../database/crud.php";
 require_once __DIR__ . "/../config/ContentModules.php";
+final class ContentConflict extends RuntimeException {}
+
 class Content
 {
     private string $table;
@@ -42,7 +44,9 @@ class Content
         $stmt = $this->db->prepare("SELECT * FROM {$this->table} WHERE id=?");
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row ? $this->decode($row) : null;
+        if (!$row) return null;
+        $row['edit_token'] = hash('sha256', json_encode($row, JSON_THROW_ON_ERROR));
+        return $this->decode($row);
     }
     public function publicBySlug(string $slug): ?array
     {
@@ -91,7 +95,27 @@ class Content
             ],
         ];
     }
-    public function save(array $data, int $author, ?int $id): array
+    private function inlineMediaFiles(array $node): iterable
+    {
+        if (array_is_list($node)) {
+            foreach ($node as $child) {
+                if (is_array($child)) yield from $this->inlineMediaFiles($child);
+            }
+            return;
+        }
+        $url = match ($node['type'] ?? '') {
+            'image' => $node['props']['url'] ?? null,
+            'link' => $node['href'] ?? null,
+            default => null,
+        };
+        if (is_string($url) && preg_match('#^/uploads/([a-f0-9]{32}\.(?:jpg|png|webp|gif))$#D', $url, $match)) {
+            yield $match[1];
+        }
+        foreach (['content', 'children', 'rows', 'cells'] as $key) {
+            if (is_array($node[$key] ?? null)) yield from $this->inlineMediaFiles($node[$key]);
+        }
+    }
+    public function save(array $data, int $author, ?int $id, ?string $editToken = null): array
     {
         $this->db->beginTransaction();
         try {
@@ -99,6 +123,15 @@ class Content
             $old = $id ? $this->find($id) : null;
             if ($id && !$old) {
                 throw new OutOfBoundsException("Content not found.");
+            }
+            $needsToken = $editToken !== null;
+            if ($old && !$needsToken && $this->kind === 'profiles') {
+                $gallery = $this->db->prepare("SELECT 1 FROM original_paths WHERE kind='profiles' AND content_id=? AND path='/gallery/'");
+                $gallery->execute([$id]);
+                $needsToken = $old['slug'] === 'gallery' || (bool) $gallery->fetchColumn();
+            }
+            if ($old && $needsToken && !hash_equals($old['edit_token'], $editToken ?? '')) {
+                throw new ContentConflict('This page has changed since you opened it. Your edits are still here. Open the latest version in a new tab and reapply your changes before publishing.');
             }
             if (
                 $old &&
@@ -115,12 +148,7 @@ class Content
                 $data["content"],
                 JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
             );
-            preg_match_all(
-                "#/uploads/([a-f0-9]{32}\.(?:jpg|png|webp|gif))#",
-                $json,
-                $matches,
-            );
-            foreach (array_unique($matches[1]) as $filename) {
+            foreach (array_unique(iterator_to_array($this->inlineMediaFiles($data['content']), false)) as $filename) {
                 $row = readRecord(
                     $this->db,
                     "media",
@@ -203,6 +231,16 @@ class Content
                     ]);
                 }
             }
+            if ($this->kind === 'posts') {
+                foreach (['Education','Health','Sports','Others','Security'] as $section) {
+                    $selected = in_array($section, array_map('trim', explode(',', json_decode($data['details'],true)['section'] ?? '')), true);
+                    foreach (['/', '/category/'] as $prefix) {
+                        $key = ['article_id'=>$id, 'path'=>$prefix.strtolower($section)];
+                        deleteRecords($this->db,'article_archives',$key);
+                        if ($selected) createRecord($this->db,'article_archives',[...$key,'label'=>$section]);
+                    }
+                }
+            }
             $this->db->commit();
             return $this->find($id);
         } catch (Throwable $e) {
@@ -230,6 +268,8 @@ class Content
                     "kind" => $this->kind,
                     "new_slug" => $item["slug"],
                 ]);
+                deleteRecords($this->db, "original_paths", ["kind"=>$this->kind, "content_id"=>$id]);
+                if ($this->kind === "posts") deleteRecords($this->db,"article_archives",["article_id"=>$id]);
                 deleteRecords($this->db, $this->kind, ["id" => $id]);
             }
             $this->db->commit();

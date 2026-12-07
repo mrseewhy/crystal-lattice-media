@@ -25,6 +25,11 @@ export type MediaItem = {
   used_by: { content_kind: ContentKind; content_id: number }[];
 };
 export type ContentDetails = {
+  audience?: string;
+  format?: string;
+  availability_note?: string;
+  byline?: string;
+  section?: string;
   location?: string;
   starts_at?: string | null;
   ends_at?: string | null;
@@ -37,6 +42,7 @@ export type ContentDetails = {
   gallery_ids?: number[];
 };
 export type ContentItem = {
+  edit_token?: string;
   id: number;
   title: string;
   slug: string;
@@ -113,9 +119,10 @@ export async function saveContent(
   kind: ContentKind,
   data: ContentInput,
   id?: number,
+  editToken?: string,
 ): Promise<ContentItem> {
   return (
-    await cmsRequest(id ? `${kind}/${id}` : kind, id ? "PATCH" : "POST", data)
+    await cmsRequest(id ? `${kind}/${id}` : kind, id ? "PATCH" : "POST", { ...data, edit_token: editToken })
   ).data;
 }
 export async function listMedia(

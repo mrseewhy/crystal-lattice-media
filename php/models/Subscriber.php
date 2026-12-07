@@ -6,11 +6,6 @@ final class Subscriber
 {
     public function __construct(private PDO $db) {}
 
-    public function create(array $data): void
-    {
-        createRecord($this->db, 'subscribers', ['email' => $data['email'], 'created_at' => gmdate('Y-m-d H:i:s')]);
-    }
-
     public function paginate(int $page, int $perPage): array
     {
         $total = countRecords($this->db, 'subscribers');

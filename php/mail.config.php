@@ -6,7 +6,7 @@ $config = [
     "enabled" => getenv("MAIL_ENABLED") === "1",
     "transport" => "mail",
     "from_address" => getenv("MAIL_FROM") ?: $auth["mail_from"] ?? "",
-    "from_name" => getenv("MAIL_FROM_NAME") ?: "Haven",
+    "from_name" => getenv("MAIL_FROM_NAME") ?: "Crystal Lattice Media",
     "reply_to" => getenv("MAIL_REPLY_TO") ?: "",
 ];
 $local = __DIR__ . "/mail.config.local.php";

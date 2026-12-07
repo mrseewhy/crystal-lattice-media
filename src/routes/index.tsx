@@ -1,25 +1,12 @@
-import AdminPages from "../pages/admin/AdminPages";
 import { contentModules } from "../content/modules";
 import PublicContentPage from "../pages/site/PublicContentPage";
-import AdminSeo from "../pages/admin/AdminSeo";
-import AdminActivity from "../pages/admin/AdminActivity";
 import SeoBoundary, { SeoError } from "../seo/SeoBoundary";
 import { publicRoutes } from "./publicRoutes";
 import { withPageMetadata } from "../seo/withPageMetadata";
-import AdminUsers from "../pages/admin/AdminUsers";
 import AdminRedirect from "../components/auth/AdminRedirect";
 import RequireAuth from "../components/auth/RequireAuth";
-import LoginPage from "../pages/auth/LoginPage";
-import ForgotPasswordPage from "../pages/auth/ForgotPasswordPage";
-import ResetPasswordPage from "../pages/auth/ResetPasswordPage";
-import AdminProfile from "../pages/admin/AdminProfile";
 import { createBrowserRouter, Navigate } from "react-router";
 import MainLayout from "../layouts/MainLayout";
-import AdminDashboard from "../pages/admin/AdminDashboard";
-import AdminDashboardLayout from "../layouts/AdminDashboardLayout";
-import AdminContacts from "../pages/admin/AdminContacts";
-import AdminSettings from "../pages/admin/AdminSettings";
-import AdminNewsletters from "../pages/admin/AdminNewsletters";
 
 export const Router = createBrowserRouter([
   {
@@ -33,9 +20,24 @@ export const Router = createBrowserRouter([
     children: [
       { path: "/admin", element: <AdminRedirect /> },
       { path: "/dashboard", element: <AdminRedirect /> },
-      { path: "/site-admin/login", element: <LoginPage /> },
-      { path: "/site-admin/forgot-password", element: <ForgotPasswordPage /> },
-      { path: "/site-admin/reset-password", element: <ResetPasswordPage /> },
+      {
+        path: "/site-admin/login",
+        lazy: async () => ({
+          Component: (await import("../pages/auth/LoginPage")).default,
+        }),
+      },
+      {
+        path: "/site-admin/forgot-password",
+        lazy: async () => ({
+          Component: (await import("../pages/auth/ForgotPasswordPage")).default,
+        }),
+      },
+      {
+        path: "/site-admin/reset-password",
+        lazy: async () => ({
+          Component: (await import("../pages/auth/ResetPasswordPage")).default,
+        }),
+      },
       {
         path: "/",
         element: <MainLayout />,
@@ -57,11 +59,31 @@ export const Router = createBrowserRouter([
         children: [
           {
             path: "/site-admin",
-            element: <AdminDashboardLayout />,
+            lazy: async () => ({
+              Component: (await import("../layouts/AdminDashboardLayout"))
+                .default,
+            }),
             children: [
-              { index: true, element: <AdminDashboard /> },
-              { path: "seo", element: <AdminSeo /> },
-              { path: "activity", element: <AdminActivity /> },
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import("../pages/admin/AdminDashboard"))
+                    .default,
+                }),
+              },
+              {
+                path: "seo",
+                lazy: async () => ({
+                  Component: (await import("../pages/admin/AdminSeo")).default,
+                }),
+              },
+              {
+                path: "activity",
+                lazy: async () => ({
+                  Component: (await import("../pages/admin/AdminActivity"))
+                    .default,
+                }),
+              },
               ...contentModules.flatMap(({ id: kind }) => [
                 {
                   path: kind,
@@ -99,12 +121,48 @@ export const Router = createBrowserRouter([
                     .default,
                 }),
               },
-              { path: "pages", element: <AdminPages /> },
-              { path: "users", element: <AdminUsers /> },
-              { path: "newsletters", element: <AdminNewsletters /> },
-              { path: "contacts", element: <AdminContacts /> },
-              { path: "settings", element: <AdminSettings /> },
-              { path: "profile", element: <AdminProfile /> },
+              {
+                path: "pages",
+                lazy: async () => ({
+                  Component: (await import("../pages/admin/AdminPages"))
+                    .default,
+                }),
+              },
+              {
+                path: "users",
+                lazy: async () => ({
+                  Component: (await import("../pages/admin/AdminUsers"))
+                    .default,
+                }),
+              },
+              {
+                path: "newsletters",
+                lazy: async () => ({
+                  Component: (await import("../pages/admin/AdminNewsletters"))
+                    .default,
+                }),
+              },
+              {
+                path: "contacts",
+                lazy: async () => ({
+                  Component: (await import("../pages/admin/AdminContacts"))
+                    .default,
+                }),
+              },
+              {
+                path: "settings",
+                lazy: async () => ({
+                  Component: (await import("../pages/admin/AdminSettings"))
+                    .default,
+                }),
+              },
+              {
+                path: "profile",
+                lazy: async () => ({
+                  Component: (await import("../pages/admin/AdminProfile"))
+                    .default,
+                }),
+              },
               { path: "*", element: <Navigate to="/site-admin" replace /> },
             ],
           },

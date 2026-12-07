@@ -1,0 +1,123 @@
+[
+  {
+    "label": "Home",
+    "url": "/"
+  },
+  {
+    "label": "About",
+    "children": [
+      {
+        "label": "About Crystal Lattice Media",
+        "url": "/about-us/"
+      },
+      {
+        "label": "About The Lead Trainer",
+        "url": "/about-lead-trainer/"
+      }
+    ]
+  },
+  {
+    "label": "Services",
+    "url": "/services",
+    "children": [
+      {
+        "label": "Elocution and Public Speaking Training",
+        "url": "/elocution-and-public-speaking-training/",
+        "children": [
+          {
+            "label": "Diction, Public Speaking and Grammar Course",
+            "url": "/diction-public-speaking-and-grammar-course/"
+          },
+          {
+            "label": "Public Speaking Course (Intensive)",
+            "url": "/public-speaking-course-intensive/"
+          },
+          {
+            "label": "Exclusive Coaching For Public & Government Officials",
+            "url": "/exclusive-coaching-for-public-government-officials/"
+          },
+          {
+            "label": "Confidence Building Workshop",
+            "url": "/confidence-building-workshop/"
+          },
+          {
+            "label": "Personalised Monthly Diction Class",
+            "url": "/personalised-monthly-diction-class/"
+          },
+          {
+            "label": "Mini-Personalised Course (Public Speaking)",
+            "url": "/mini-personalised-course-public-speaking/"
+          },
+          {
+            "label": "IELTS Coaching",
+            "url": "/ielts-coaching/"
+          },
+          {
+            "label": "Elocution & Public Speaking For Corporate Organisations",
+            "url": "/elocution-public-speaking-for-corporate-organisations/"
+          },
+          {
+            "label": "Kids Diction, Public Speaking and Voiceover Course",
+            "url": "/kids-diction-public-speaking-and-voiceover-course/"
+          }
+        ]
+      },
+      {
+        "label": "MC/Event Hosting",
+        "url": "/mc-event-hosting/"
+      },
+      {
+        "label": "Media Training",
+        "url": "/media-training/",
+        "children": [
+          {
+            "label": "Media Training for TV & Radio Presenters",
+            "url": "/media-training-for-tv-radio-presenters/"
+          }
+        ]
+      },
+      {
+        "label": "Voiceover Recording & Production",
+        "url": "/voiceover-recording-production/"
+      },
+      {
+        "label": "Public Relations (Media Relations)",
+        "url": "/public-relations-media-relations/"
+      },
+      {
+        "label": "News Reportage",
+        "url": "/news-reportage/"
+      }
+    ]
+  },
+  {
+    "label": "News",
+    "url": "/news",
+    "children": [
+      {
+        "label": "Education",
+        "url": "/education"
+      },
+      {
+        "label": "Health",
+        "url": "/health"
+      },
+      {
+        "label": "Sports",
+        "url": "/sports"
+      },
+      {
+        "label": "Others",
+        "url": "/others"
+      }
+    ]
+  },
+  {
+    "label": "Gallery",
+    "url": "/gallery/"
+  },
+  {
+    "label": "Contact",
+    "url": "/contact-us/"
+  }
+]

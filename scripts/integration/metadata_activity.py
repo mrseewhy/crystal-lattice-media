@@ -60,14 +60,14 @@ try:
     assert page['seo']['description'] == 'A custom home search description.'
     assert page['heading'] == before['heading'] and page['intro'] == before['intro']
     a.call('/metadata', {'scope': 'settings', **settings, 'site_name': 'Metadata Test Brand', 'noindex': False}, 'PUT')
-    assert payload(a.call('/seo?path=/about'))['seo']['siteName'] == 'Metadata Test Brand'
-    a.call('/metadata', {'scope': 'page', 'path': '/about', 'title': '', 'description': '', 'image': '', 'noindex': True}, 'PUT')
-    result = php('putenv("SITE_URL=https://metadata.example");require "php/seo/PageData.php";$p=new PageData();echo json_encode([$p->resolve("/about")["seo"]["robots"],$p->resolve("/contact")["seo"]["robots"]]);')
+    assert payload(a.call('/seo?path=/courses'))['seo']['siteName'] == 'Metadata Test Brand'
+    a.call('/metadata', {'scope': 'page', 'path': '/courses', 'title': '', 'description': '', 'image': '', 'noindex': True}, 'PUT')
+    result = php('putenv("SITE_URL=https://metadata.example");require "php/seo/PageData.php";$p=new PageData();echo json_encode([$p->resolve("/courses")["seo"]["robots"],$p->resolve("/news")["seo"]["robots"]]);')
     assert json.loads(result)[0].startswith('noindex') and json.loads(result)[1].startswith('index')
     xml = php('putenv("SITE_URL=https://metadata.example");require "php/seo/sitemap.php";sitemapResponse("/sitemap-pages.xml");')
-    assert 'https://metadata.example/about' not in xml and 'https://metadata.example/contact' in xml
+    assert 'https://metadata.example/courses' not in xml and 'https://metadata.example/news' in xml
     a.call('/metadata', {'scope': 'settings', **settings, 'noindex': True}, 'PUT')
-    assert json.loads(php('putenv("SITE_URL=https://metadata.example");require "php/seo/PageData.php";echo json_encode((new PageData())->resolve("/contact")["seo"]["robots"]);')).startswith('noindex')
+    assert json.loads(php('putenv("SITE_URL=https://metadata.example");require "php/seo/PageData.php";echo json_encode((new PageData())->resolve("/news")["seo"]["robots"]);')).startswith('noindex')
     a.call('/metadata', {'scope': 'settings', **settings, 'noindex': False}, 'PUT')
     a.call('/metadata', {'scope': 'page', 'path': '/', 'title': '', 'description': '', 'image': '', 'noindex': False}, 'PUT')
     assert payload(a.call('/seo?path=/'))['seo']['title'] == before['seo']['title']
@@ -78,7 +78,7 @@ try:
     m.call('/auth/me')
     m.call('/auth/login', {'email': manager, 'password': password})
     m.call('/metadata')
-    m.call('/metadata', {'scope': 'page', 'path': '/contact', 'title': 'Contact metadata check', 'description': '', 'image': '', 'noindex': False}, 'PUT')
+    m.call('/metadata', {'scope': 'page', 'path': '/news', 'title': 'Contact metadata check', 'description': '', 'image': '', 'noindex': False}, 'PUT')
     m.call('/users', status=403)
     assert m.call('/activity?module=users')['data'] == []
     content = {'title': tag, 'slug': tag, 'excerpt': 'A disposable test article.', 'content': [{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'Test body', 'styles': {}}]}], 'status': 'draft', 'details': {}, 'featured_media_id': None, 'seo_noindex': False}
@@ -87,7 +87,7 @@ try:
     m.call('/posts/' + str(postid), {**content, 'status': 'published'}, 'PATCH')
     m.call('/posts/' + str(postid), method='DELETE')
     boundary = '----' + uuid.uuid4().hex
-    image = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aA1sAAAAASUVORK5CYII=')
+    image = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNocDgARAwQCgApDgYBH5bqCgAAAABJRU5ErkJggg==')
     body = ('--' + boundary + '\r\nContent-Disposition: form-data; name="file"; filename="activity-check.png"\r\nContent-Type: image/png\r\n\r\n').encode() + image + ('\r\n--' + boundary + '--\r\n').encode()
     req = urllib.request.Request(base + '/media', data=body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary, 'X-CSRF-Token': m.token}, method='POST')
     with m.opener.open(req) as r:

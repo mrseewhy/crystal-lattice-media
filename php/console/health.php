@@ -15,7 +15,7 @@ function healthChecks(bool $production): array
         "PHP 8.3 or newer is required; running " . PHP_VERSION . ".",
     );
     foreach (
-        ["PDO", "pdo_mysql", "mbstring", "fileinfo", "session", "json"]
+        ["PDO", "pdo_mysql", "mbstring", "fileinfo", "imagick", "session", "json"]
         as $ext
     ) {
         $add(

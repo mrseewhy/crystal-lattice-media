@@ -58,7 +58,7 @@ final class Validator
     {
         if (!is_string($value) || $value !== "") {
             throw new InvalidArgumentException(
-                "Could not process subscription",
+                "Could not process enquiry",
             );
         }
     }

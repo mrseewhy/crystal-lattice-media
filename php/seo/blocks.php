@@ -56,7 +56,7 @@ function seoInline(mixed $content): string
     }
     return $html;
 }
-function seoBlocks(array $blocks, int $depth = 0): string
+function seoBlocks(array $blocks, int $depth = 0, bool $linkImages = false): string
 {
     if ($depth > 20) {
         return "";
@@ -87,6 +87,7 @@ function seoBlocks(array $blocks, int $depth = 0): string
         $children = seoBlocks(
             is_array($block["children"] ?? null) ? $block["children"] : [],
             $depth + 1,
+            $linkImages,
         );
         if ($next) {
             $html .= "<li>" . $content . $children . "</li>";
@@ -105,13 +106,16 @@ function seoBlocks(array $blocks, int $depth = 0): string
                 )
             ) {
                 $html .=
-                    '<figure><img loading="lazy" src="' .
+                    '<figure>' .
+                    ($linkImages ? '<a href="'.seoEscape($url).'" aria-label="'.seoEscape('View full photo: '.(($props['caption'] ?? '') ?: ($props['name'] ?? 'Gallery photo'))).'">' : '') .
+                    '<img loading="lazy" src="' .
                     seoEscape($url) .
                     '" alt="' .
                     seoEscape(
                         (string) ($props["caption"] ?? ($props["name"] ?? "")),
                     ) .
                     '">' .
+                    ($linkImages ? '</a>' : '') .
                     (!empty($props["caption"])
                         ? "<figcaption>" .
                             seoEscape((string) $props["caption"]) .

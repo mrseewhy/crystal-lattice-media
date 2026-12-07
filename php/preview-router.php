@@ -14,6 +14,20 @@ if (preg_match('#^/api(?:/|$)#', $path)) {
     require $root . "/api/index.php";
     return;
 }
+// The development CMS writes to its configured uploads directory between builds.
+if (str_starts_with($path, '/uploads/')) {
+    if (!preg_match('#^/uploads/[a-f0-9]{32}\.(jpg|png|webp|gif)$#D', $path)) {
+        http_response_code(404);
+        return;
+    }
+    $paths = require __DIR__ . '/paths.config.php';
+    $image = rtrim($paths['public_directory'], '/') . $path;
+    if (!is_file($image)) { require $root . "/index.php"; return; }
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Type: ' . (new finfo(FILEINFO_MIME_TYPE))->file($image));
+    readfile($image);
+    return;
+}
 $file = realpath($root . $path);
 if (
     $file &&

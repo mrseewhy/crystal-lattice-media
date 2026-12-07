@@ -110,7 +110,7 @@ test("PHP public validation returns multiple field errors without weakening hone
     "php",
     [
       "-r",
-      `require 'php/validation/ContactValidation.php';require 'php/validation/SubscriberValidation.php';try{ContactValidation::create(['name'=>'','email'=>'bad','interest'=>'invalid','message'=>'short','website'=>'']);exit(1);}catch(ValidationException $e){foreach(['name','email','interest','message'] as $key)if(!isset($e->errors[$key]))exit(2);}try{SubscriberValidation::create(['email'=>'bad','website'=>'bot']);exit(3);}catch(ValidationException){exit(4);}catch(InvalidArgumentException){} try{SubscriberValidation::create(['email'=>'bad']);exit(5);}catch(ValidationException $e){if(!isset($e->errors['email']))exit(6);}`,
+      `require 'php/validation/ContactValidation.php';try{ContactValidation::create(['name'=>'','email'=>'bad','interest'=>'invalid','message'=>'short','website'=>'']);exit(1);}catch(ValidationException $e){foreach(['name','email','interest','message'] as $key)if(!isset($e->errors[$key]))exit(2);}try{ContactValidation::create(['email'=>'bad','website'=>'bot']);exit(3);}catch(ValidationException){exit(4);}catch(InvalidArgumentException){} try{ContactValidation::create(['email'=>'bad']);exit(5);}catch(ValidationException $e){if(!isset($e->errors['email']))exit(6);}`,
     ],
     { encoding: "utf8" },
   );

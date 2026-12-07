@@ -65,6 +65,13 @@ export default function ContentEditor({
   const [bedrooms, setBedrooms] = useState(initial?.details.bedrooms ?? 0);
   const [bathrooms, setBathrooms] = useState(initial?.details.bathrooms ?? 0);
   const [gallery, setGallery] = useState(initial?.details.gallery_ids ?? []);
+  const [programme, setProgramme] = useState({
+    audience: initial?.details.audience ?? "",
+    format: initial?.details.format ?? "",
+    availability_note: initial?.details.availability_note ?? "",
+  });
+  const [byline, setByline] = useState(initial?.details.byline ?? "");
+  const [section, setSection] = useState(initial?.details.section ?? "");
   const form = useForm();
   const { busy } = form;
   const [dirty, setDirty] = useState(false);
@@ -112,11 +119,15 @@ export default function ContentEditor({
                   bathrooms,
                   gallery_ids: gallery,
                 }
-              : {},
+              : profile === "article"
+                ? { byline, section }
+                : kind === "programmes"
+                  ? programme
+                  : {},
       };
       const invalid = contentErrors(data, kind);
       if (Object.keys(invalid).length) throw new FormValidationError(invalid);
-      await saveContent(kind, data, initial?.id);
+      await saveContent(kind, data, initial?.id, initial?.edit_token);
       toast.success(`${module.label} saved.`);
       setSaved(true);
       setDirty(false);
@@ -198,6 +209,57 @@ export default function ContentEditor({
                 />
                 <FieldError state={form} name="slug" />
               </label>
+              {kind === "programmes" && (
+                <fieldset className="mt-4 space-y-3">
+                  <legend>Course details</legend>
+                  {(
+                    [
+                      ["audience", "Audience"],
+                      ["format", "Delivery format"],
+                      ["availability_note", "Confirmed availability"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label className="block" key={key}>
+                      {label}
+                      <input
+                        name={key}
+                        className="auth-input"
+                        value={programme[key]}
+                        maxLength={200}
+                        onChange={(e) =>
+                          setProgramme({ ...programme, [key]: e.target.value })
+                        }
+                      />
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {profile === "article" && (
+                <fieldset className="mt-4 space-y-3">
+                  <label className="block">
+                    Byline
+                    <input
+                      className="auth-input"
+                      value={byline}
+                      maxLength={200}
+                      onChange={(e) => setByline(e.target.value)}
+                    />
+                  </label>
+                  <label className="block">
+                    Sections (comma separated)
+                    <input
+                      className="auth-input"
+                      value={section}
+                      onChange={(e) => setSection(e.target.value)}
+                      aria-describedby="section-help"
+                    />
+                  </label>
+                  <small id="section-help">
+                    Education, Health, Sports, Others, Security
+                  </small>
+                  <FieldError state={form} name="details.section" />
+                </fieldset>
+              )}
               <label className="mt-5 block text-xs font-medium">
                 Excerpt
                 <textarea
@@ -223,6 +285,7 @@ export default function ContentEditor({
                 }
               >
                 <RichTextEditor
+                  multipleImages={kind === "profiles" && initial?.slug === "gallery"}
                   readOnly={busy}
                   initialContent={initial?.content ?? []}
                   onChange={(content) => {
@@ -295,7 +358,7 @@ export default function ContentEditor({
               <label className="block text-xs">
                 SEO title
                 <input
-                  maxLength={70}
+                  maxLength={200}
                   name="seo_title"
                   {...form.attributes("seo_title")}
                   value={seoTitle}
@@ -305,13 +368,13 @@ export default function ContentEditor({
                 />
                 <FieldError state={form} name="seo_title" />
                 <span className="mt-1 block text-[10px] text-gray-400">
-                  {seoTitle.length}/70
+                  {seoTitle.length}/200
                 </span>
               </label>
               <label className="block text-xs">
                 Meta description
                 <textarea
-                  maxLength={170}
+                  maxLength={1000}
                   rows={4}
                   name="seo_description"
                   {...form.attributes("seo_description")}
@@ -322,7 +385,7 @@ export default function ContentEditor({
                 />
                 <FieldError state={form} name="seo_description" />
                 <span className="mt-1 block text-[10px] text-gray-400">
-                  {seoDescription.length}/170
+                  {seoDescription.length}/1000
                 </span>
               </label>
               <label className="flex items-start gap-2 text-xs leading-5">

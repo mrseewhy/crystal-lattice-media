@@ -22,6 +22,11 @@ final class SeoController
             $parts["path"] ?? "/",
             $parts["query"] ?? "",
         );
+    if (!isset($page['redirect']) && $page['path'] !== '/' && $page['type'] !== 'private') {
+        require_once __DIR__.'/../seo/interiors.php';
+        $page['headerHtml'] = interiorPageHeader($page);
+        $page['interiorHtml'] = interiorView($page);
+    }
         header("Cache-Control: no-store");
         jsonResponse(
             ["success" => true, ...$page],

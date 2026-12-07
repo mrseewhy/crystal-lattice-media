@@ -15,7 +15,7 @@ function createContentTable(PDO $db, string $table): void
             ? "MEDIUMTEXT"
             : "TEXT";
     $db->exec(
-        "CREATE TABLE {$quoted} (id {$id}, title VARCHAR(200) NOT NULL, slug VARCHAR(200) NOT NULL UNIQUE, excerpt VARCHAR(1000) NOT NULL, content {$text} NOT NULL, details TEXT NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'draft', publish_at TIMESTAMP NULL, featured_media_id INTEGER NULL, author_id INTEGER NOT NULL, created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL, seo_title VARCHAR(70) NOT NULL DEFAULT '', seo_description VARCHAR(170) NOT NULL DEFAULT '', seo_noindex INTEGER NOT NULL DEFAULT 0)",
+        "CREATE TABLE {$quoted} (id {$id}, title VARCHAR(200) NOT NULL, slug VARCHAR(200) NOT NULL UNIQUE, excerpt VARCHAR(1000) NOT NULL, content {$text} NOT NULL, details TEXT NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'draft', publish_at TIMESTAMP NULL, featured_media_id INTEGER NULL, author_id INTEGER NOT NULL, created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL, seo_title VARCHAR(200) NOT NULL DEFAULT '', seo_description VARCHAR(1000) NOT NULL DEFAULT '', seo_noindex INTEGER NOT NULL DEFAULT 0)",
     );
 }
 function dropContentTable(PDO $db, string $table): void

@@ -56,7 +56,7 @@ try:
     m.call('/public/services/' + tag, status=404)
     anon.call('/seo?path=/services/' + tag, status=404)
     boundary = '----' + uuid.uuid4().hex
-    image = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aA1sAAAAASUVORK5CYII=')
+    image = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNocDgARAwQCgApDgYBH5bqCgAAAABJRU5ErkJggg==')
     body = ('--' + boundary + '\r\nContent-Disposition: form-data; name="file"; filename="service-check.png"\r\nContent-Type: image/png\r\n\r\n').encode() + image + ('\r\n--' + boundary + '--\r\n').encode()
     req = urllib.request.Request(base + '/media', data=body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary, 'X-CSRF-Token': m.token}, method='POST')
     with m.op.open(req) as r:

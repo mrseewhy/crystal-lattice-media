@@ -15,7 +15,7 @@ def main():
 
     def php(code, *args):
         return subprocess.check_output(['php', '-r', code, *args], text=True).strip()
-    actions = ['newsletter', 'contact', 'login-ip', 'forgot-ip', 'reset-ip']
+    actions = [ 'contact-attempt', 'contact', 'login-ip', 'forgot-ip', 'reset-ip']
     keys = json.loads(php('$keys=[];foreach(["127.0.0.1","::1"]as $ip)foreach(json_decode($argv[1],true)as $a)$keys[]=hash("sha256",$a.":".$ip);echo json_encode($keys);', json.dumps(actions)))
     backup = php('$db=require "php/db.php";$keys=json_decode($argv[1],true);$sql="SELECT * FROM rate_limits WHERE identifier IN (".implode(",",array_fill(0,count($keys),"?")).")";$q=$db->prepare($sql);$q->execute($keys);echo json_encode($q->fetchAll());$q=$db->prepare("DELETE FROM rate_limits WHERE identifier IN (".implode(",",array_fill(0,count($keys),"?")).")");$q->execute($keys);', json.dumps(keys))
 
@@ -49,20 +49,17 @@ def main():
     try:
         a = Client()
         anon = Client()
-        for path in ['/users', '/contacts', '/subscribers?export=csv', '/media', '/activity', '/metadata', '/posts', '/services', '/events', '/properties']:
+        for path in ['/users', '/contacts', '/subscribers?export=csv', '/media', '/activity', '/metadata', '/posts', '/services', '/programmes', '/profiles', '/testimonials']:
             anon.call(path, status=401)
         anon.call('/contacts', {'name': 'x'}, 'POST', 415, content_type='text/plain')
-        anon.call('/subscribers', {'email': email}, 'POST', 415, content_type='application/x-www-form-urlencoded')
-        anon.call('/subscribers', method='POST', raw=b'{"email":"' + b'x' * 1100000 + b'"}', status=413)
-        anon.call('/subscribers', method='POST', raw=b'{broken', status=422)
-        anon.call('/subscribers', method='POST', raw=b'[]', status=422)
-        anon.call('/subscribers', method='POST', raw=('{' + '"x":' * 0 + '"x":' + '[' * 70 + '0' + ']' * 70 + '}').encode(), status=422)
+        anon.call('/contacts', {'email': email}, 'POST', 415, content_type='application/x-www-form-urlencoded')
+        anon.call('/contacts', method='POST', raw=b'{"email":"' + b'x' * 1100000 + b'"}', status=413)
+        anon.call('/contacts', method='POST', raw=b'{broken', status=422)
+        anon.call('/contacts', method='POST', raw=b'[]', status=422)
+        anon.call('/contacts', method='POST', raw=('{' + '"x":' * 0 + '"x":' + '[' * 70 + '0' + ']' * 70 + '}').encode(), status=422)
         for honey in ['bot', [], None]:
-            anon.call('/subscribers', {'email': email, 'website': honey}, 'POST', 422)
-        for i in range(3):
-            anon.call('/subscribers', {'email': tag + str(i) + '@example.com', 'website': ''}, 'POST', 201)
-        anon.call('/subscribers', {'email': tag + 'blocked@example.com', 'website': ''}, 'POST', 429, extra={'X-Forwarded-For': '198.51.100.10'})
-        inquiry = {'name': tag, 'email': email, 'phone': '', 'interest': 'General inquiry', 'message': 'A disposable security-check inquiry.', 'website': '', 'is_read': True}
+            anon.call('/contacts', {'email': email, 'website': honey}, 'POST', 422)
+        inquiry = {'name': tag, 'email': email, 'phone': '', 'interest': 'General enquiry', 'message': 'A disposable security-check inquiry.', 'website': '', 'is_read': True}
         for i in range(3):
             anon.call('/contacts', inquiry, 'POST', 201)
         anon.call('/contacts', inquiry, 'POST', 429, extra={'X-Forwarded-For': '198.51.100.11'})
@@ -78,7 +75,7 @@ def main():
         a.call('/posts', {'title': 'x'}, 'POST', 419, False)
         content = {'title': 'Security rich-text test', 'slug': tag, 'excerpt': 'Escaped content test', 'content': [{'type': 'paragraph', 'content': [{'type': 'text', 'text': '<script>alert(1)</script>', 'styles': {}}]}], 'status': 'published', 'details': {}, 'featured_media_id': None, 'seo_noindex': False}
         post = a.call('/posts', content, 'POST', 201)['data']
-        page = anon.call('/seo?path=/blog/' + tag)
+        page = anon.call('/seo?path=/news/' + tag)
         assert '&lt;script&gt;' in page['html'] and '<script>' not in page['html']
         unsafe = {**content, 'slug': tag + '-unsafe', 'content': [{'type': 'paragraph', 'content': [{'type': 'link', 'href': 'javascript:alert(1)', 'content': []}]}]}
         a.call('/posts', unsafe, 'POST', 422)
