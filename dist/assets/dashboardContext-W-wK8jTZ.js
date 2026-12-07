@@ -1,0 +1,1 @@
+import{i as e,t}from"./react-sySUN5R7.js";var n=e(t(),1),r=(0,n.createContext)({data:null,error:``,refresh:()=>{}}),i=()=>(0,n.useContext)(r);export{i as n,r as t};

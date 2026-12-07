@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "pages": {
+    "/": {
+      "label": "Home",
+      "title": "Crystal Lattice Media",
+      "description": "Communication training, media services and independent reporting."
+    },
+    "/courses": {
+      "label": "Courses listing"
+    },
+    "/services": {
+      "label": "Services listing"
+    },
+    "/news": {
+      "label": "News listing"
+    },
+    "/information": {
+      "label": "Site content listing"
+    },
+    "/testimonials": {
+      "label": "Testimonials listing"
+    }
+  }
+}
